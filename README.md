@@ -86,6 +86,7 @@ Start it with `python -m clio_recorder` and these settings:
 | `AEGIS_ISSUER` | The identity provider's issuer address. Setting it switches sign-in on and makes clio listen on all addresses | empty: this machine only |
 | `AEGIS_AUDIENCE` | The audience a token must carry | `aegis-api` |
 | `AEGIS_SERVICES` | Client ids allowed to write, comma separated | `aegis-agents` |
+| `AEGIS_JWKS_URL` | Where to fetch the sign-in keys from inside, when a pod cannot reach the address the tokens carry. Must be `https` | fetched from the issuer |
 | `CLIO_PORT` | Port to listen on | `8081` |
 | `SSL_CERT_FILE` | A certificate authority to trust, when the identity provider uses a private one | system store |
 
