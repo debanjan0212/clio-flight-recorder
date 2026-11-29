@@ -97,6 +97,19 @@ The database password belongs in a secret store and reaches clio through the env
 - A `POST /v1/events` with a person's token is refused with `services_only`.
 - A person sees only their own tenant's runs. Another tenant's run and a run that does not exist give the same 404.
 
+## The container image
+
+The image is `ghcr.io/debanjan0212/clio-flight-recorder:<version>`, for amd64 and arm64. It is built on a base with no shell and no
+package manager, runs as user 65532, and needs no writable files, so run it with a read-only filesystem. A version is
+published once, when it reaches `main`, and never replaced. To publish a new one, raise `version` in `pyproject.toml`.
+
+```bash
+make image      # builds clio-flight-recorder:local on your machine (needs Docker)
+```
+
+Inside a container it listens on this machine only until `AEGIS_ISSUER` is set, which means nothing outside the
+container can reach it. That is on purpose: without sign-in it must not be reachable.
+
 ## If something goes wrong
 
 | What you see | Why | What to do |
@@ -123,5 +136,4 @@ make check     # lint and 33 tests against the real database, in a schema of the
 - **Proof against someone who controls the whole database.** They could rewrite a run *and* its hashes. Catching that needs
   the last hash kept somewhere else as well, which is not built.
 - **Database migrations.** There is one version of the tables, created on first start.
-- **A container image.** It comes with the cluster install in aegis-deploy.
 - Live updates. Read a run again to see new steps.
