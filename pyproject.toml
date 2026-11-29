@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "clio-flight-recorder"
+version = "0.1.0"
+description = "The flight recorder: every step of every agent run, in order, in a record that shows if it was edited."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+# aegis-contracts and aegis-guard are also needed. They are pinned to commits in requirements-aegis.txt,
+# because pip cannot checksum a Git commit.
+dependencies = [
+    "fastapi>=0.118,<1",
+    "uvicorn>=0.35,<1",
+    "psycopg[binary,pool]>=3.2,<4",
+    "pydantic>=2.12,<3",
+    "PyJWT[crypto]>=2.10,<3",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=9", "ruff==0.17.6", "setuptools>=77", "httpx2>=2.16,<3"]
+
+[tool.setuptools]
+packages = ["clio_recorder"]
+
+[tool.ruff]
+line-length = 130
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "BLE"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["clio_recorder"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S608"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
