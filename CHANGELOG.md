@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A container image, published to ghcr.io when a new version reaches `main`. Built from checksummed wheels only, on a base
+  with no shell, not root, read-only.
+
 ## 0.1.0
 
 - `POST /v1/events`, `GET /v1/runs`, `GET /v1/runs/{id}` on PostgreSQL.

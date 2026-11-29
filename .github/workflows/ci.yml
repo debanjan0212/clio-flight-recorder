@@ -44,3 +44,56 @@ jobs:
       - run: make install
       - run: make lint
       - run: make test
+
+  image:
+    name: The container image (build, scan, start it read-only)
+    needs: test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: docker.io/library/postgres:18.7
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready --username postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the image
+        run: make image
+      - name: Scan the image for known vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.76.2
+          scan-type: image
+          image-ref: clio-flight-recorder:local
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Start it as it runs on a cluster (not root, read-only files) and record a run
+        run: |
+          test "$(docker inspect --format '{{.Config.User}}' clio-flight-recorder:local)" = "65532:65532"
+          docker run --detach --name service --network host --read-only \
+            --env CLIO_DATABASE_URL=postgresql://postgres@127.0.0.1:5432/postgres clio-flight-recorder:local
+          for attempt in $(seq 1 30); do
+            curl --silent --fail http://127.0.0.1:8081/readyz >/dev/null && break
+            sleep 1
+          done
+          step() { curl --silent --fail http://127.0.0.1:8081/v1/events --header 'content-type: application/json' --data "$1" >/dev/null; }
+          step '{"run_id":"r-image","tenant":"default","actor":"ci","kind":"asked","text":"does the image work?"}'
+          step '{"run_id":"r-image","tenant":"default","actor":"ask","kind":"answer","text":"yes"}'
+          curl --silent --fail http://127.0.0.1:8081/v1/runs/r-image \
+            | jq --exit-status '.intact and .run.status == "done" and (.events | length) == 2'
+      - name: Show its log (only when a step failed)
+        if: failure()
+        run: docker logs service
+      - name: Build for amd64 and arm64, the way publishing does, without pushing
+        run: |
+          docker buildx create --use
+          docker buildx build --platform linux/amd64,linux/arm64 .

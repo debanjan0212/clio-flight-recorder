@@ -1,7 +1,8 @@
 # The same commands run on a laptop and in CI.
-.PHONY: install lint test db db-stop run lock check
+.PHONY: install lint test db db-stop run image lock check
 
 PORT ?= 8081
+IMAGE ?= clio-flight-recorder:local
 # A throwaway PostgreSQL for the tests and for trying clio on a laptop. It trusts every local connection: never use it for real data.
 TEST_DATABASE ?= postgresql://postgres@127.0.0.1:5432/postgres
 export CLIO_TEST_DATABASE ?= $(TEST_DATABASE)
@@ -29,7 +30,11 @@ db-stop:
 run:  ## start clio on this machine against the throwaway database. No sign-in, so it answers this machine only
 	CLIO_DATABASE_URL=$(TEST_DATABASE) CLIO_PORT=$(PORT) python -m clio_recorder
 
-lock:  ## after changing dependencies in pyproject.toml (needs uv)
+image:  ## build the container image (needs Docker)
+	docker build --tag $(IMAGE) .
+
+lock:  ## after changing dependencies in pyproject.toml (needs uv). One file for the checks, one for the image
 	uv pip compile pyproject.toml --extra dev --universal --generate-hashes --python-version 3.11 -o requirements.lock
+	uv pip compile pyproject.toml --universal --generate-hashes --python-version 3.11 -o requirements-run.lock
 
 check: lint test
